@@ -1,0 +1,426 @@
+import React, { useState, useEffect } from 'react';
+import { Calculator, Package, Truck, DollarSign, ShoppingBag, BarChart3, RefreshCcw, Settings, Percent, Minus, Plus } from 'lucide-react';
+
+export default function App() {
+  // State for inputs
+  const [inputs, setInputs] = useState({
+    productPrice: '',
+    shippingCost: '',
+    transport: '',
+    packagingCost: '',
+    totalUnits: '',
+    // Default Percentages
+    adBudgetPercent: '80',
+    codChargePercent: '1',
+    returnCostPercent: '0.5',
+    profitMarginPercent: '50'
+  });
+
+  // State for results
+  const [results, setResults] = useState({
+    totalProductCost: 0,
+    adBudget: 0,
+    codCharge: 0,
+    returnCost: 0,
+    totalCost: 0,
+    costPerUnit: 0,
+    profitMargin: 0,
+    sellingPrice: 0,
+    breakEven: 0
+  });
+
+  // Handle Input Changes
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    // Only allow numbers and decimals
+    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+      setInputs(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+  };
+
+  // Calculation Logic
+  useEffect(() => {
+    const val = (key) => parseFloat(inputs[key]) || 0;
+
+    const v1_productPrice = val('productPrice');
+    const v2_shipping = val('shippingCost');
+    const v3_transport = val('transport');
+    const v4_packaging = val('packagingCost');
+    const v10_totalUnits = val('totalUnits');
+
+    // Get percentages
+    const pct_ad = val('adBudgetPercent') / 100;
+    const pct_cod = val('codChargePercent') / 100;
+    const pct_return = val('returnCostPercent') / 100;
+    const pct_profit = val('profitMarginPercent') / 100;
+
+    // 5. Total Product Cost
+    const v5_totalProductCost = v1_productPrice + v2_shipping + v3_transport + v4_packaging;
+
+    // 6. Advertisement Budget (Custom %)
+    const v6_adBudget = v5_totalProductCost * pct_ad;
+
+    // 7. COD Charge (Custom %)
+    const v7_codCharge = v5_totalProductCost * pct_cod;
+
+    // 8. Return Cost (Custom %)
+    const v8_returnCost = v5_totalProductCost * pct_return;
+
+    // 9. Total Cost (1+2+3+4+5+6+7+8)
+    // Note: Since 5 = 1+2+3+4, this formula effectively doubles the base cost. 
+    const v9_totalCost = v1_productPrice + v2_shipping + v3_transport + v4_packaging + v5_totalProductCost + v6_adBudget + v7_codCharge + v8_returnCost;
+
+    // 11. Cost per unit (9 / 10)
+    const v11_costPerUnit = v10_totalUnits > 0 ? v9_totalCost / v10_totalUnits : 0;
+
+    // 12. Profit Margin (Custom %)
+    const v12_profitMargin = v11_costPerUnit * pct_profit;
+
+    // 13. Selling Price per unit (11 + 12)
+    const v13_sellingPrice = v11_costPerUnit + v12_profitMargin;
+
+    // 14. Break Even Unit (9 / 13)
+    const v14_breakEven = v13_sellingPrice > 0 ? v9_totalCost / v13_sellingPrice : 0;
+
+    setResults({
+      totalProductCost: v5_totalProductCost,
+      adBudget: v6_adBudget,
+      codCharge: v7_codCharge,
+      returnCost: v8_returnCost,
+      totalCost: v9_totalCost,
+      costPerUnit: v11_costPerUnit,
+      profitMargin: v12_profitMargin,
+      sellingPrice: v13_sellingPrice,
+      breakEven: v14_breakEven
+    });
+
+  }, [inputs]);
+
+  // Currency Formatter
+  const formatBDT = (amount) => {
+    return new Intl.NumberFormat('en-BD', {
+      style: 'currency',
+      currency: 'BDT',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F5F5F7] font-sans text-gray-900 selection:bg-blue-500/20 selection:text-blue-700 pb-12">
+      
+      {/* Header */}
+      <header className="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200/60">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="bg-black text-white p-2 rounded-xl shadow-lg shadow-black/10">
+              <Calculator size={20} />
+            </div>
+            <h1 className="font-semibold text-lg tracking-tight">Costing<span className="text-gray-400">Pro</span></h1>
+          </div>
+          <div className="text-sm font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+            BDT Edition
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          
+          {/* Left Column: Inputs */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50">
+              
+              {/* Direct Costs Section */}
+              <h2 className="text-2xl font-semibold mb-6 text-gray-900 tracking-tight flex items-center gap-2">
+                <Package className="text-blue-600" size={24} />
+                Direct Costs
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <InputField 
+                  label="1. Product Price" 
+                  name="productPrice" 
+                  value={inputs.productPrice} 
+                  onChange={handleInputChange} 
+                  icon={<DollarSign size={16} />}
+                  autoFocus={true}
+                />
+                <InputField 
+                  label="2. Shipping Cost" 
+                  name="shippingCost" 
+                  value={inputs.shippingCost} 
+                  onChange={handleInputChange} 
+                  icon={<Truck size={16} />}
+                />
+                <InputField 
+                  label="3. Transport" 
+                  name="transport" 
+                  value={inputs.transport} 
+                  onChange={handleInputChange} 
+                  icon={<Truck size={16} />}
+                />
+                <InputField 
+                  label="4. Packaging Cost" 
+                  name="packagingCost" 
+                  value={inputs.packagingCost} 
+                  onChange={handleInputChange} 
+                  icon={<Package size={16} />}
+                />
+              </div>
+              
+              {/* Inventory Section */}
+              <div className="mt-8 pt-6 border-t border-gray-100">
+                 <h2 className="text-xl font-semibold mb-4 text-gray-900 tracking-tight flex items-center gap-2">
+                  <BarChart3 className="text-purple-600" size={22} />
+                  Inventory
+                </h2>
+                <InputField 
+                  label="10. Total Units" 
+                  name="totalUnits" 
+                  value={inputs.totalUnits} 
+                  onChange={handleInputChange} 
+                  placeholder="e.g. 100"
+                  fullWidth
+                />
+              </div>
+
+              {/* Rates & Config Section */}
+              <div className="mt-8 pt-6 border-t border-gray-100">
+                <h2 className="text-xl font-semibold mb-4 text-gray-900 tracking-tight flex items-center gap-2">
+                  <Settings className="text-gray-600" size={22} />
+                  Rates & Configuration
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <PercentageControl 
+                    label="Ad Budget" 
+                    name="adBudgetPercent" 
+                    value={inputs.adBudgetPercent} 
+                    onChange={handleInputChange}
+                  />
+                  <PercentageControl 
+                    label="COD Charge" 
+                    name="codChargePercent" 
+                    value={inputs.codChargePercent} 
+                    onChange={handleInputChange}
+                    step={0.5}
+                  />
+                  <PercentageControl 
+                    label="Return Cost" 
+                    name="returnCostPercent" 
+                    value={inputs.returnCostPercent} 
+                    onChange={handleInputChange}
+                    step={0.1}
+                  />
+                  <PercentageControl 
+                    label="Profit Margin" 
+                    name="profitMarginPercent" 
+                    value={inputs.profitMarginPercent} 
+                    onChange={handleInputChange}
+                    step={5}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Operational Breakdown Card */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 overflow-hidden relative">
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 opacity-80"></div>
+              <h3 className="text-lg font-semibold mb-5 text-gray-800">Operational Estimates</h3>
+              <div className="space-y-4">
+                <ResultRow 
+                  label="5. Total Product Cost" 
+                  value={results.totalProductCost} 
+                  subtext="(Price + Ship + Trans + Pack)"
+                  formatter={formatBDT}
+                />
+                <ResultRow 
+                  label={`6. Ad Budget (${inputs.adBudgetPercent || 0}%)`}
+                  value={results.adBudget} 
+                  formatter={formatBDT}
+                  accentColor="text-orange-600"
+                />
+                <ResultRow 
+                  label={`7. COD Charge (${inputs.codChargePercent || 0}%)`}
+                  value={results.codCharge} 
+                  formatter={formatBDT}
+                />
+                <ResultRow 
+                  label={`8. Return Cost (${inputs.returnCostPercent || 0}%)`}
+                  value={results.returnCost} 
+                  formatter={formatBDT}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Results */}
+          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+            
+            {/* Main Result Card */}
+            <div className="bg-gray-900 text-white rounded-[2rem] p-8 shadow-2xl shadow-gray-900/20 relative overflow-hidden group">
+               {/* Abstract decoration */}
+               <div className="absolute -top-20 -right-20 w-60 h-60 bg-blue-600/20 rounded-full blur-3xl group-hover:bg-blue-600/30 transition-colors duration-700"></div>
+               <div className="absolute bottom-0 left-0 w-40 h-40 bg-purple-600/20 rounded-full blur-3xl group-hover:bg-purple-600/30 transition-colors duration-700"></div>
+
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-6 opacity-80">
+                  <span className="text-sm font-medium uppercase tracking-widest">Final Pricing</span>
+                  <ShoppingBag size={20} />
+                </div>
+
+                <div className="mb-8">
+                  <p className="text-gray-400 text-sm mb-1">13. Selling Price Per Unit</p>
+                  <h2 className="text-5xl sm:text-6xl font-bold tracking-tight text-white">
+                    {formatBDT(results.sellingPrice)}
+                  </h2>
+                </div>
+
+                <div className="space-y-4 border-t border-white/10 pt-6">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-400 text-sm">11. Cost Per Unit</span>
+                    <span className="font-medium">{formatBDT(results.costPerUnit)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-emerald-400 text-sm flex items-center gap-1">
+                      12. Profit Margin ({inputs.profitMarginPercent || 0}%)
+                    </span>
+                    <span className="font-semibold text-emerald-400 text-lg">
+                      +{formatBDT(results.profitMargin)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Secondary Metrics */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300">
+                <div className="flex items-start justify-between mb-2">
+                  <h4 className="text-gray-500 text-sm font-medium">9. Total Cost (All Inclusive)</h4>
+                  <div className="p-2 bg-red-50 text-red-600 rounded-lg">
+                    <BarChart3 size={18} />
+                  </div>
+                </div>
+                <p className="text-2xl font-bold text-gray-900">{formatBDT(results.totalCost)}</p>
+                <p className="text-xs text-gray-400 mt-1">Includes double-weighted base costs as per formula</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300">
+                <div className="flex items-start justify-between mb-2">
+                  <h4 className="text-gray-500 text-sm font-medium">14. Break Even Point</h4>
+                  <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                    <RefreshCcw size={18} />
+                  </div>
+                </div>
+                <p className="text-2xl font-bold text-gray-900">
+                  {Math.ceil(results.breakEven).toLocaleString()} <span className="text-sm font-normal text-gray-500">units</span>
+                </p>
+                <p className="text-xs text-gray-400 mt-1">Units needed to cover Total Cost</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// New Controllable Percentage Input
+function PercentageControl({ label, name, value, onChange, step = 1 }) {
+  const handleDecrement = () => {
+    const currentVal = parseFloat(value) || 0;
+    const newVal = Math.max(0, currentVal - step);
+    // Create synthetic event for parent handler
+    onChange({ target: { name, value: Number(newVal.toFixed(2)).toString() } });
+  };
+
+  const handleIncrement = () => {
+    const currentVal = parseFloat(value) || 0;
+    const newVal = currentVal + step;
+    onChange({ target: { name, value: Number(newVal.toFixed(2)).toString() } });
+  };
+
+  return (
+    <div className="flex flex-col">
+      <label className="block text-xs font-medium text-gray-500 mb-1.5 ml-1 uppercase tracking-wider truncate">
+        {label} (%)
+      </label>
+      <div className="flex items-center bg-gray-50 rounded-xl border border-gray-100 hover:border-blue-500/30 transition-colors p-1">
+        <button 
+          onClick={handleDecrement}
+          className="p-3 text-gray-400 hover:text-blue-600 hover:bg-white rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          <Minus size={16} />
+        </button>
+        
+        <input
+          type="text"
+          inputMode="decimal"
+          name={name}
+          value={value}
+          onChange={onChange}
+          className="w-full text-center bg-transparent border-none font-semibold text-gray-900 focus:ring-0 p-0"
+        />
+        
+        <button 
+          onClick={handleIncrement}
+          className="p-3 text-gray-400 hover:text-blue-600 hover:bg-white rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          <Plus size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Reusable Input Component (Unchanged)
+function InputField({ label, name, value, onChange, icon, placeholder, fullWidth, autoFocus }) {
+  return (
+    <div className={`group relative ${fullWidth ? 'col-span-1 sm:col-span-2' : ''}`}>
+      <label className="block text-xs font-medium text-gray-500 mb-1.5 ml-1 uppercase tracking-wider truncate">
+        {label}
+      </label>
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 transition-colors duration-200">
+          {icon || <BarChart3 size={16} />}
+        </div>
+        <input
+          type="text"
+          inputMode="decimal"
+          name={name}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder || "0.00"}
+          autoFocus={autoFocus}
+          className="w-full pl-11 pr-4 py-4 bg-gray-50 border border-transparent text-gray-900 rounded-xl text-lg font-medium 
+                     focus:bg-white focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/10 focus:outline-none
+                     transition-all duration-200 hover:bg-gray-100 placeholder:text-gray-300"
+        />
+        {value && (
+           <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-300 pointer-events-none">
+             BDT
+           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Reusable Result Row Component
+function ResultRow({ label, value, subtext, formatter, accentColor }) {
+  return (
+    <div className="flex items-center justify-between p-4 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors duration-200 group">
+      <div>
+        <p className="text-sm font-medium text-gray-700 group-hover:text-gray-900 transition-colors">{label}</p>
+        {subtext && <p className="text-[10px] text-gray-400">{subtext}</p>}
+      </div>
+      <p className={`font-semibold text-lg ${accentColor || 'text-gray-900'}`}>
+        {formatter(value)}
+      </p>
+    </div>
+  );
+}
